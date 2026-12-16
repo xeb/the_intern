@@ -1,0 +1,23 @@
+# locations.example.toml — SCHEMA ONLY, placeholder entries.
+#
+# Optional named-places registry for schedule lookups, drop-off announcements,
+# and drive-time estimates. Copy to ~/p/master/locations.toml and fill in real
+# values there — never commit real addresses or schedules to the public template.
+
+[[location]]
+match = "soccer park|north field"   # substring/regex patterns matched against calendar titles
+name = "Northside Soccer Park"
+address = "100 Example Way, Anytown, ST 00000"
+members = ["member-one", "member-two"]  # optional household members (e.g. kids)
+drive_min = 12
+source = "manual"
+added = "2026-01-15"
+
+[[location]]
+match = "music school|piano"
+name = "Example Music Studio"
+address = "250 Main St, Anytown, ST 00000"
+members = ["member-two"]
+drive_min = 8
+source = "calendar"
+added = "2026-01-15"

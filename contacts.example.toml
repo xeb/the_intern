@@ -1,64 +1,75 @@
 # contacts.example.toml — SCHEMA ONLY, placeholder handles.
 #
 # This is the SHAPE of the master's contacts.toml. It carries the form (tables,
-# field names, role vocabulary) and NONE of the soul (real people, real handles).
-# Copy it to ~/p/master/contacts.toml and fill in real values there — never here.
-# See CONTRACT.md: contacts SCHEMA is shape; the contents are soul.
+# field names, role vocabulary) and NONE of the soul (real people, real handles,
+# real capability grants). Copy it to ~/p/master/contacts.toml and fill in real
+# values there — never here. See CONTRACT.md: schema is shape; contents are soul.
 #
 # ---------------------------------------------------------------------------
 # Purpose: resolve a CMD's from=<handle> to a person + authorization role.
 #
-# The sink daemon injects [from=<raw handle>] into every CMD it sends to the
-# session (see README / CLAUDE.md § CMD/REPLY Protocol → CMD metadata fields).
-# Resolve that handle here. Match handles case-INSENSITIVELY and tolerate
+# Bridges inject [from=<raw handle>] into every authenticated CMD (see
+# AGENTS.md § CMD/REPLY Protocol). Match handles case-INSENSITIVELY and tolerate
 # +country-code vs bare-digit forms (e.g. "+1XXXXXXXXXX", "1XXXXXXXXXX", and
 # "XXXXXXXXXX" are the same person).
 #
 # roles:
-#   owner    — the one builder of the house. Full trust; the ONLY identity
-#              authorized for owner-gated (privileged) actions. Define which
-#              actions are gated in CLAUDE.md, not here.
-#   family   — trusted household member. Normal conversational help, but NOT
-#              owner-gated actions (those are declined or clarified for non-owners).
-#   external — least privilege. Only the listed `scope` is permitted; decline
-#              everything else.
+#   owner    — full trust; allowed owner-gated (privileged) actions. May be
+#              plural (co-owners). Define gated actions and any single-owner
+#              private carve-outs in AGENTS.md, not here.
+#   family   — trusted household member. Normal conversational help; NOT
+#              owner-gated actions unless granted an explicit per-user boolean
+#              flag below (or a context-gated rule in AGENTS.md, e.g. "only
+#              when an owner is also on the thread").
+#   external — least privilege. Strictly limited to `scope`; zero disclosure
+#              of anything outside that scope.
 #   self     — the agent's own address; never treat as an incoming user.
 #   <handle not listed here> — UNKNOWN / untrusted: perform NO privileged or
-#              identity-gated action; answer only generic questions, and you may
-#              ask who they are.
+#              identity-gated action; answer only generic questions.
 #
-# Authorization is enforced in PROSE (CLAUDE.md), not in code. This file says
-# only WHO someone is; what they may DO is decided by the agent reading the rules.
+# Temporary, time-boxed grants belong in AGENTS.md with an expiry date and
+# thread scope so they are easy to prune — not as permanent flags here.
 # ---------------------------------------------------------------------------
 
 [[contact]]
-name = "Owner Name"            # the one person who lives in the house
+name = "Primary Owner"          # full trust
 role = "owner"
 handles = ["+1XXXXXXXXXX", "owner@example.com"]
+work_email = "owner@work.example.com"  # optional secondary address for routing/context
 
 [[contact]]
-name = "Family Member One"     # spouse / partner
+name = "Co-Owner"               # optional second owner (plural owner role)
+role = "owner"
+handles = ["+1XXXXXXXXXX", "coowner@example.com"]
+can_edit_feature_a = true       # optional explicit per-user capability flag
+
+[[contact]]
+name = "Family Member One"      # adult household member with selective delegation
 role = "family"
+group = "extended"              # optional grouping tag for routing or rules
+can_toggle_quiet_mode = false   # explicit capability grant example (keep default false)
 handles = ["+1XXXXXXXXXX"]
 
 [[contact]]
-name = "Family Member Two"     # a child or other household member
+name = "Family Member Two"      # minor or household member (see AGENTS.md child-safety section)
 role = "family"
-handles = ["family.two@example.com"]
+group = "household"
+handles = ["family.two@example.com", "+1XXXXXXXXXX"]
 
 [[contact]]
-name = "Family Member Three"   # optional per-person flags travel with the contact
+name = "Family Member Three"    # optional preference flags travel with the contact
 role = "family"
-gluten_free = true             # example flag the agent can honor in food/meal logic
-handles = ["family.three@example.com", "+1XXXXXXXXXX"]
+group = "household"
+dietary_flag = true             # placeholder example flag for meal/food logic
+handles = ["family.three@example.com"]
 
 [[contact]]
-name = "External Collaborator" # an outside person with a single, narrow purpose
+name = "External Collaborator"  # outside person with a single, narrow purpose
 role = "external"
-scope = "some-project"         # the ONE project/site they may touch; decline all else
-handles = ["+1XXXXXXXXXX"]
+scope = "some-project"          # the ONE project/site they may touch; zero disclosure outside it
+handles = ["+1XXXXXXXXXX", "collab@example.com"]
 
 [[contact]]
-name = "Agent"                 # the agent's own address — never an incoming user
+name = "Agent"                  # the agent's own address — never an incoming user
 role = "self"
 handles = ["agent@example.com"]

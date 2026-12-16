@@ -1,0 +1,29 @@
+# mempalace.example.yaml — SCHEMA ONLY.
+#
+# Optional wing/room layout for semantic recall over ~/p/master using mempalace.
+# Copy to ~/p/master/mempalace.yaml. The semantic store is a derived supplement;
+# plain markdown under <MEMORY_DIR>/ stays the single source of truth.
+
+wing: master
+rooms:
+- name: documentation
+  description: On-demand reference files from docs/
+  keywords:
+  - documentation
+  - docs
+- name: memory
+  description: Curated facts from <MEMORY_DIR>/ (user_/project_/reference_/feedback_ prefixes)
+  keywords:
+  - memory
+- name: projects
+  description: Workrooms under projects/
+  keywords:
+  - projects
+- name: scripts
+  description: Bespoke automation scripts under tools/
+  keywords:
+  - scripts
+  - tools
+- name: general
+  description: Files that do not fit other rooms
+  keywords: []

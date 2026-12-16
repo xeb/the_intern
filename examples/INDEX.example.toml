@@ -1,0 +1,39 @@
+# INDEX.example.toml — SCHEMA ONLY, placeholder entries.
+#
+# Copy to ~/p/master/projects/INDEX.toml. This file is the single source of truth
+# for all Intern-managed projects. Regenerate docs/projects.md from it with a
+# script (supporting `--check` for staleness); never hand-edit docs/projects.md.
+#
+# Valid statuses: "active" | "backburner" | "archived"
+
+[[project]]
+slug = "household-hub"
+name = "Household Hub"
+path = "projects/household-hub"
+status = "active"
+summary = "Central logistics, schedules, and recurring routines."
+description = "Standing household project holding checklists, seasonal routines, and shared links."
+
+[[project]]
+slug = "summer-trip"
+name = "Summer Trip"
+path = "projects/summer-trip"
+status = "active"
+summary = "Itinerary, lodging, and packing list for an upcoming trip."
+description = "Disposable project folder; archive once complete."
+
+[[project]]
+slug = "garage-reorg"
+name = "Garage Reorganization"
+path = "projects/garage-reorg"
+status = "backburner"
+summary = "Shelving layout and tool-storage notes."
+description = "Paused until weekend time opens up."
+
+[[project]]
+slug = "old-project"
+name = "Completed Project"
+path = "projects/old-project"
+status = "archived"
+summary = "Example of a finished project kept for reference."
+description = "Hidden from default listings unless asked for archived projects."

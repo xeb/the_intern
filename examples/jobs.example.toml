@@ -1,0 +1,40 @@
+# jobs.example.toml — SCHEMA ONLY, placeholder entries.
+#
+# Copy to ~/p/master/tools/heartbeat/jobs.toml.
+# A job NOT listed here is NOT watched. Every job MUST declare a non-empty
+# `blind_spot` explaining what watching it does not prove (otherwise UNSCOPED).
+# See docs/heartbeat.md.
+
+[jobs.daily-question]
+cadence = "0 7 * * *"
+max_age = "26h"
+min_failures = 1
+critical = false
+description = "Send one daily question to the primary owner."
+blind_spot = "Proves the script exited 0, not that the message was delivered or thoughtful."
+
+[jobs.backup-memory]
+cadence = "0 2 * * *"
+max_age = "26h"
+min_failures = 1
+critical = true
+description = "Back up the derived semantic memory store to off-host storage."
+blind_spot = "Proves the upload completed, not that the archive restores cleanly."
+
+[jobs.uptime-check]
+cadence = "*/5 * * * *"
+max_age = "15m"
+min_failures = 2
+critical = true
+description = "Probe key public endpoints and alert on failure."
+blind_spot = "Proves HTTP reachability from this host, not end-to-end login or origin correctness behind an edge 302."
+
+[jobs.voice-bridge]
+kind = "daemon"
+pattern = "voice-bridge-daemon"
+cadence = "continuous"
+max_age = "5m"
+min_failures = 1
+critical = true
+description = "Shared-room voice bridge process liveness."
+blind_spot = "Proves a matching process exists, not that its poll loop is healthy or responding."
