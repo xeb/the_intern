@@ -113,7 +113,7 @@ A house has more than one way in, and every door carries a different **identity 
 1. **The messaging door (e.g., iMessage).** Family members and approved outside collaborators reach the Intern by text — no app to learn, no account to create. Backed by **[BlueBubbles](https://bluebubbles.app/)** on a Mac (optionally running **two identities**: one for the owner, one for the agent) and a daemon like **[sink](https://github.com/xeb/sink)**, plus an optional private web inbox frontend. Formatting is plain text and plain URLs (no markdown tables or `##` headers). Group chats obey an explicit **stay quiet unless addressed** rule, backed by an optional fast filter model.
 2. **The web & mobile client.** As the household leans on the house, a dedicated web and native mobile app ("scriptorium") earns its keep: per-user accounts, multiple parallel named threads/projects (optionally shared between allowlisted people), file uploads, document OCR scanning, live streaming of thoughts and tool traces, live voice mode, push notifications, and an **owner-only embedded terminal and VNC view**. (See [ESTATE.md](ESTATE.md#the-four-listener-split) for how its four loopback listeners stay isolated.)
 3. **The owner's raw terminal.** For hands-on coding and debugging, the owner still walks straight into `tmux` — locally or through a gated browser terminal in the spirit of **[tmux-terminal](https://github.com/xeb/tmux-terminal)**.
-4. **The shared-room voice door (smart speaker).** Anyone in the kitchen — including kids or guests — can speak to a smart speaker, so this door carries **no identity**. It uses word-boundary wake-word matching, a **programmatic permission guard** in code, and narrow asymmetric exceptions (e.g., turning a quiet-mode *on* or a heater *off* is fine; disabling protections or speaking private topics aloud is forbidden). Replies are 1–2 short spoken sentences, with explicit rules for when to announce aloud versus stay silent.
+4. **The shared-room voice door (smart speaker).** Anyone in the kitchen — including kids or guests — can speak to a smart speaker, so this door carries **no identity**. It uses word-boundary wake-word matching, a **programmatic permission guard** in code, and narrow asymmetric exceptions (e.g., turning a quiet-mode *on* or a heater *off* is fine; disabling protections or speaking private topics aloud is forbidden). Replies are 1–2 short spoken sentences, with explicit rules for when to announce aloud versus stay silent. For Amazon Echo households, **[alexa-cli](https://github.com/xeb/alexa-cli)** provides the underlying announcements, room-targeted TTS, and voice-history transcript hooks.
 5. **One-way wearables & outbound phone calls.** A wearable button or ring posts a spoken transcript over a webhook and walks away — **authenticated, but with no back-channel**. It runs as a thin webhook bridge + kill switch submitting straight into the web daemon's loopback machine API (never owning its own agent session). In the opposite direction, an optional **outbound phone-call daemon** (live speech-to-speech API by default, with optional local GPU STT/LLM/TTS fallback) lets the house place calls for owners — strictly gated behind explicit confirm-before-dialing.
 
 Voice is the quiet luxury across almost every door: dictating into a text thread, tapping a wearable, calling out across a room, or speaking into the mobile app.
@@ -253,7 +253,7 @@ Put `flock` **outside** the heartbeat wrapper so a skipped run writes no heartbe
 
 You can stop at the single house and one bridge and be happy for years. When you add more capabilities, keep them as **small, single-purpose companion services** rather than bloating `~/p/master` into a monolith.
 
-**[ESTATE.md](ESTATE.md)** documents the reusable blueprint for the surrounding suite (all described by generic role, no private dependencies): a unified home CLI/daemon sharing one library, TPM2-sealed per-secret credentials, an OAuth token guardian, a cross-agent versioned KV shelf, a private screenshot vault, a document-intake API, a dual-door VNC gateway and UI-control CLI, fleet management, local GPU inference, a usage dashboard, a generated site-index hub, the **four-listener isolation split**, and `systemd --user` + single-tunnel conventions.
+**[ESTATE.md](ESTATE.md)** documents the reusable blueprint for the surrounding suite (described by generic role, with zero private dependencies): a unified home CLI/daemon sharing one library, TPM2-sealed per-secret credentials, an OAuth token guardian, a cross-agent versioned KV shelf, a private screenshot vault, a document-intake API, a dual-door VNC gateway and UI-control CLI, fleet management, local GPU inference, a usage dashboard, a generated site-index hub, the **four-listener isolation split**, and `systemd --user` + single-tunnel conventions. Several of those roles and device integrations already have standalone open-source implementations — listed under **[Open-source components](#open-source-components)** below and mapped to their roles in **[ESTATE.md](ESTATE.md)**.
 
 ---
 
@@ -307,11 +307,42 @@ Early versions of this house relied on prose alone. Prose is still the right **p
 
 ---
 
-## References
+## Open-source components
 
-- **[sink](https://github.com/xeb/sink)** — messaging-to-agent daemon; the visitors' door.
-- **[BlueBubbles](https://bluebubbles.app/)** — iMessage API that runs on a Mac.
-- **[tmux-terminal](https://github.com/xeb/tmux-terminal)** — the spirit of the owner's private browser terminal.
+The blueprint itself stays generic and stack-agnostic, but many of the concrete doors, device bridges, operational daemons, and swappable agent runtimes built alongside it are already open source and usable standalone.
+
+### Doors & bridges
+
+- **[sink](https://github.com/xeb/sink)** *(Rust)* — The messaging door. Bridges iMessage (via [BlueBubbles](https://bluebubbles.app/)) to persistent CLI-agent sessions over ACP (with `tmux` rollback fallback), using `[CMD-XXXX]`/`[REPLY-XXXX]` ID tagging, BlueBubbles host failover, late-reply recovery, group-chat filtering, a local web admin panel, and a Bearer-authenticated MCP server.
+- **[tmux-terminal](https://github.com/xeb/tmux-terminal)** *(Rust)* — Browser terminal over `tmux`. Live pane capture, window management, multi-host SSH switching, file uploads, and `Ctrl+B` shortcuts behind a user `systemd` unit.
+- **[alexa-cli](https://github.com/xeb/alexa-cli)** *(Rust)* — Amazon Alexa CLI & library. Round-trips text prompts through Alexa Voice Service (local Piper TTS + local `whisper-rs` transcription) and controls Echo devices directly — whole-house announcements, room-targeted TTS (`alexa say --device`), device listing, and voice transcript history — with token-check/login-relay hooks and a `FOR_CLIENTS.md` wire contract.
+
+### Home & device integrations
+
+Standalone CLIs and single-client bridges that can be called directly by the Intern or wrapped behind a unified home CLI/daemon:
+
+- **[ring-bridge](https://github.com/xeb/ring-bridge)** *(Rust)* — Single-client native Ring Alarm & camera bridge (zero Node). Enforces Ring's one-client rule with an advisory `flock` lease and preserves wrapped `base64(JSON{...})` rotating OAuth refresh tokens (`rt`, `hid`, `pnc`, …); runs camera snapshots, v11 cloud video history + post-preroll frame extraction, and the live Alarm WebSocket in one process; publishes atomic `snap-*.jpg` and fail-closed `ring-status.json`; and exposes a mode-`0600` `SO_PEERCRED`-verified Unix control socket for arm/disarm.
+- **[myq](https://github.com/xeb/myq)** *(Python 3, zero dependencies)* — CLI for Chamberlain/LiftMaster myQ smart garage door openers over the v6/v5 REST API. Implements OAuth 2.0 + PKCE + Email MFA, rolling `0600` refresh tokens in `~/.config/myq/`, pluggable password & OTP hooks (`systemd-creds`, `pass`, `op`, Keychain, custom mail script), and live transition polling (`status --json`, `open`, `close`).
+- **[tesla-cli](https://github.com/xeb/tesla-cli)** *(Rattle + C FFI)* — Formally verified Linux CLI for the Tesla Owner API (`HTTP/2` over `TLS 1.3`). Covers telemetry, wake, climate/preheating, locks, and charging, with compile-time `#[total]` AnTT proofs in [Rattle](https://github.com/anthropics/rattle) on charge limits, temperature clamping, and TPMS math, a memory-scrubbing transport shim, and default TPM2-sealed `systemd-creds` token storage.
+
+### Auth, UI automation & local inference
+
+- **[authd](https://github.com/xeb/authd)** *(Rust)* — CLI token guardian daemon (`axum`). Proactively checks and refreshes local CLI OAuth/cookie tokens (Gmail/Gdoc/Gworkspace, Alexa, Nest, Spotify, Google Ads TPM2, generic shell probes) without owning or duplicating secrets; embeds an ICE-monitor web dashboard with segmented token-integrity countdown bars and one-hop browser OAuth re-authorization (`/reauth/*`, `/callback/*`); alerts on state transitions via a shell hook; and binds strictly to `127.0.0.1` with Cloudflare Access JWT + email-allowlist verification.
+- **[uic](https://github.com/xeb/uic)** *(Rust)* — Session-based, UI-change-resilient browser & desktop control CLI. Drives Chrome (CDP), native Olo Desktop (Wayland IPC & AccessKit), and remote desktops (VNC/RFB 3.8 & RDP with TLS + NLA/CredSSP) over a single persistent Unix-socket session daemon (`uic session start`) or JSONL shell, using Set-of-Mark visual targeting and `gemini-decision-1` instead of brittle CSS/XPath selectors.
+- **[auntie](https://github.com/xeb/auntie)** *(Rust)* — Earlier minimal Chrome DevTools Protocol browser-automation CLI (lightweight companion to `eunice`; superseded by `uic` when you need persistent multi-surface Set-of-Mark sessions).
+- **[gemserve](https://github.com/xeb/gemserve)** *(Python / FastAPI)* — Lightweight OpenAI-compatible local inference server (`transformers` + `torch`, no Ollama or vLLM) for serving Google Gemma 4 models locally.
+
+### Model-agnostic keepers & proxies
+
+Tools built around the same *"swap the mind, keep the house"* contract:
+
+- **[eunice](https://github.com/xeb/eunice)** *(Rust)* & **[eunice.cpp](https://github.com/xeb/eunice.cpp)** *(C++23)* — Minimalist multi-provider CLI agent runners that read `AGENTS.md` natively, ship a small core toolset (`bash`, `read`, `write`, `skill`), and work across Gemini, Claude, OpenAI/Astra, Ollama, and local models (with TUI, webapp, and scheduled-agent modes in Rust).
+- **[gemclaw](https://github.com/xeb/gemclaw)** *(Python)* — Tiny local proxy that lets Claude Code run against Gemini 3.1 Pro as its backend.
+- **[gemma-agent](https://github.com/xeb/gemma-agent)** *(Python & Rust)* — Offline local Gemma 4 agent with `bash`, `read_file`, and `write_file` tools, including a self-contained single-binary Rust build with embedded weights.
+
+### External dependencies & references
+
+- **[BlueBubbles](https://bluebubbles.app/)** — iMessage server running on a Mac.
 - **[mempalace](https://github.com/mempalace/mempalace)** — local memory engine: semantic search and a temporal knowledge graph over plain files.
 
 ---
